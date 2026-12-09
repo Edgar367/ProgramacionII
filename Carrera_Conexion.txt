@@ -1,0 +1,384 @@
+Imports System.Data
+Imports MySql.Data.MySqlClient
+Imports MySqlConnector
+
+Public Class Form2
+
+    ' CONFIGURACION DE CONEXION MYSQL
+
+    Private ReadOnly cadenaConexion As String =
+        "Server=localhost;" &
+        "Port=3306;" &
+        "Database=escuela;" &
+        "Uid=root;" &
+        "Pwd=369terry;"
+
+
+    ' BOTON: LEER REGISTROS
+
+    Private Sub btnLeer_Click(
+        sender As Object,
+        e As EventArgs
+    ) Handles btnleer.Click
+
+        Try
+            LeerCarrera()
+
+        Catch ex As Exception
+            MessageBox.Show("Error al leer: " & ex.Message)
+        End Try
+
+    End Sub
+
+
+    ' BOTON: ACTUALIZAR CARRERA
+
+    Private Sub btnActualizar_Click(
+        sender As Object,
+        e As EventArgs
+    ) Handles btnactualizar.Click
+
+        Dim id As Integer
+
+        ' VALIDAR LOS CAMPOS
+
+        If Not Integer.TryParse(txtid.Text, id) OrElse
+           String.IsNullOrWhiteSpace(txtcarrera.Text) Then
+
+            MessageBox.Show("Selecciona una carrera y completa los campos.")
+            Exit Sub
+
+        End If
+
+        Try
+
+            Using conexion As New MySqlConnection(cadenaConexion)
+
+                Dim consulta =
+                    "UPDATE carrera SET Nombre = @Nombre " &
+                    "WHERE id_carrera = @Id"
+
+                Using comando As New MySqlCommand(consulta, conexion)
+
+                    comando.Parameters.AddWithValue("@Id", id)
+
+                    comando.Parameters.AddWithValue(
+                        "@Nombre", txtcarrera.Text.Trim)
+
+                    conexion.Open()
+
+                    Dim filas = comando.ExecuteNonQuery
+
+                    If filas > 0 Then
+                        MessageBox.Show("Carrera actualizada correctamente.")
+                    Else
+                        MessageBox.Show("No se encontro la carrera.")
+                    End If
+
+                End Using
+
+            End Using
+
+            LeerCarrera()
+            LimpiarCampos()
+
+        Catch ex As Exception
+            MessageBox.Show("Error al actualizar: " & ex.Message)
+        End Try
+
+    End Sub
+
+
+    ' BOTON: ELIMINAR CARRERA
+
+    Private Sub btnEliminar_Click(
+        sender As Object,
+        e As EventArgs
+    ) Handles btneliminar.Click
+
+        Dim id As Integer
+
+        If Not Integer.TryParse(txtid.Text, id) Then
+
+            MessageBox.Show("Selecciona un ID valido.")
+            Exit Sub
+
+        End If
+
+        Dim respuesta As DialogResult =
+            MessageBox.Show(
+                "¿Deseas eliminar esta carrera?",
+                "Confirmar eliminacion",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            )
+
+        If respuesta <> DialogResult.Yes Then Exit Sub
+
+        Try
+
+            Using conexion As New MySqlConnection(cadenaConexion)
+
+                Dim consulta As String =
+                    "DELETE FROM carrera WHERE id_carrera = @Id"
+
+                Using comando As New MySqlCommand(consulta, conexion)
+
+                    comando.Parameters.AddWithValue("@Id", id)
+
+                    conexion.Open()
+
+                    Dim filas As Integer = comando.ExecuteNonQuery()
+
+                    If filas > 0 Then
+                        MessageBox.Show("Carrera eliminada correctamente.")
+                    Else
+                        MessageBox.Show("No existe esa carrera.")
+                    End If
+
+                End Using
+
+            End Using
+
+            LeerCarrera()
+            LimpiarCampos()
+
+        Catch ex As Exception
+            MessageBox.Show("Error al eliminar: " & ex.Message)
+        End Try
+
+    End Sub
+
+
+    ' METODO: LEER CARRERAS
+
+    Private Sub LeerCarrera()
+
+        Using conexion As New MySqlConnection(cadenaConexion)
+
+            Dim consulta As String =
+                "SELECT id_carrera, Nombre " &
+                "FROM carrera ORDER BY id_carrera"
+
+            Using adaptador As New MySqlDataAdapter(
+                consulta, conexion)
+
+                Dim tabla As New DataTable()
+
+                adaptador.Fill(tabla)
+
+                dgvcarrera.DataSource = tabla
+
+            End Using
+
+        End Using
+
+    End Sub
+
+
+    ' METODO: LIMPIAR CAMPOS
+
+    Private Sub LimpiarCampos()
+
+        txtid.Clear()
+        txtcarrera.Clear()
+
+        txtid.Focus()
+
+    End Sub
+
+
+    ' BOTON: LIMPIAR
+
+    Private Sub btnLimpiar_Click(
+        sender As Object,
+        e As EventArgs
+    ) Handles btnlimpiar.Click
+
+        LimpiarCampos()
+        LeerCarrera()
+
+    End Sub
+
+
+    ' SELECCIONAR CARRERA DESDE DATAGRIDVIEW
+
+    Private Sub dgvcarrera_CellClick(
+        sender As Object,
+        e As DataGridViewCellEventArgs
+    ) Handles dgvcarrera.CellClick
+
+        If e.RowIndex < 0 Then Exit Sub
+
+        Dim fila As DataGridViewRow =
+            dgvcarrera.Rows(e.RowIndex)
+
+        If fila.IsNewRow Then Exit Sub
+
+        txtid.Text =
+            Convert.ToString(fila.Cells("id_carrera").Value)
+
+        txtcarrera.Text =
+            Convert.ToString(fila.Cells("Nombre").Value)
+
+    End Sub
+
+
+    ' CARGAR CARRERAS AL INICIAR EL FORMULARIO
+
+    Private Sub Form2_Load(
+        sender As Object,
+        e As EventArgs
+    ) Handles MyBase.Load
+
+        Try
+            LeerCarrera()
+
+        Catch ex As Exception
+            MessageBox.Show("Error al cargar las carreras: " & ex.Message)
+        End Try
+
+    End Sub
+
+
+    ' BOTON: BUSCAR CARRERA POR ID
+
+    Private Sub btnBuscar_Click(
+        sender As Object,
+        e As EventArgs
+    ) Handles btnBuscar.Click
+
+        Dim id As Integer
+
+        ' VALIDAR ID
+
+        If Not Integer.TryParse(txtid.Text, id) Then
+
+            MessageBox.Show("Ingresa un ID numerico valido.")
+            txtid.Focus()
+            Exit Sub
+
+        End If
+
+        Try
+
+            Using conexion As New MySqlConnection(cadenaConexion)
+
+                Dim consulta As String =
+                    "SELECT id_carrera, Nombre " &
+                    "FROM carrera WHERE id_carrera = @Id"
+
+                Using comando As New MySqlCommand(consulta, conexion)
+
+                    comando.Parameters.AddWithValue("@Id", id)
+
+                    Using adaptador As New MySqlDataAdapter(comando)
+
+                        Dim tabla As New DataTable()
+
+                        adaptador.Fill(tabla)
+
+                        If tabla.Rows.Count > 0 Then
+
+                            ' MOSTRAR DATOS EN LOS TEXTBOX
+
+                            txtid.Text =
+                                tabla.Rows(0)("id_carrera").ToString()
+
+                            txtcarrera.Text =
+                                tabla.Rows(0)("Nombre").ToString()
+
+                            ' MOSTRAR RESULTADO EN EL DATAGRIDVIEW
+
+                            dgvcarrera.DataSource = tabla
+
+                            MessageBox.Show(
+                                "Carrera encontrada correctamente."
+                            )
+
+                        Else
+
+                            MessageBox.Show(
+                                "No existe una carrera con ese ID."
+                            )
+
+                            txtcarrera.Clear()
+
+                        End If
+
+                    End Using
+
+                End Using
+
+            End Using
+
+        Catch ex As Exception
+
+            MessageBox.Show(
+                "Error al buscar carrera: " & ex.Message
+            )
+
+        End Try
+
+    End Sub
+
+    Private Sub btnform1_Click(sender As Object, e As EventArgs) Handles btnform1.Click
+        Form1.Show()
+        Me.Hide()
+    End Sub
+
+    Private Sub btnagregar_Click(sender As Object, e As EventArgs) Handles btnagregar.Click
+        ' BOTON: AGREGAR ALUMNO
+        'comprueba si un campo esta vacio o tiene espacios
+        If String.IsNullOrWhiteSpace(txtcarrera.Text) Then
+
+            MessageBox.Show("Ingresa nombre de la carrera.")
+            'termina el procedimiento si falta algun dato
+            Exit Sub
+
+        End If
+        '
+        Try
+            Using conexion As New MySqlConnection(cadenaConexion)
+                'esta instruccion es SQL y sirve para insertar informacion en MySQL
+                Dim consulta As String =
+                    "INSERT INTO carrera (Nombre) " &
+                    "VALUES (@Nombre)"
+                'prepara la consulta SQL
+                Using comando As New MySqlCommand(consulta, conexion)
+                    'asigna los valores de los textbox a los parametros
+                    'Trim: elimina espacios al principio y al final del texto
+                    comando.Parameters.AddWithValue(
+                        "@Nombre", txtcarrera.Text.Trim())
+
+                    'abre conexion
+                    conexion.Open()
+                    'ejecuta la consulta que modifica la BD
+                    comando.ExecuteNonQuery()
+
+                End Using
+
+            End Using
+            'muestra un mensaje
+            MessageBox.Show("Carrera agregado correctamente.")
+            'actualiza la tabla
+            LeerCarrera()
+            'limpia los campos
+            LimpiarCampos()
+
+        Catch ex As Exception
+            MessageBox.Show("Error al agregar: " & ex.Message)
+        End Try
+
+    End Sub
+
+    Private Sub AlumnoToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles AlumnoToolStripMenuItem.Click
+        Form1.Show()
+        Me.Hide()
+    End Sub
+
+    Private Sub ReporteToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles ReporteToolStripMenuItem.Click
+        Form3.Show()
+        Me.Hide()
+    End Sub
+End Class
