@@ -1,0 +1,18 @@
+-- Ejemplo 1: mostrar los alumnos junto con su carrera.
+SELECT
+    alumnos.id_alumno,
+    alumnos.Nombre,
+    alumnos.Apellido_p,
+    carrera.Nombre AS Nombre_Carrera
+FROM alumnos
+INNER JOIN carrera
+ON alumnos.id_carrera = carrera.id_carrera;
+
+-- Ejemplo 3. Mostrar solamente el nombre del alumno y su carrera.
+SELECT
+    alumnos.Nombre,
+    carrera.Nombre AS Carrera
+FROM alumnos
+INNER JOIN carrera
+ON alumnos.id_carrera = carrera.id_carrera;
+

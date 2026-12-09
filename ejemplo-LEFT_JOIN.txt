@@ -1,0 +1,28 @@
+-- Ejemplo 2: mostrar todos los alumnos y la carrera que tienen asignada.
+SELECT
+    alumnos.id_alumno,
+    alumnos.Nombre,
+    alumnos.Apellido_p,
+    carrera.Nombre AS Nombre_Carrera
+FROM alumnos
+LEFT JOIN carrera
+ON alumnos.id_carrera = carrera.id_carrera;
+
+-- Ejemplo 4. Mostrar todos los alumnos, incluyendo los que no tienen carrera.
+SELECT
+    alumnos.id_alumno,
+    alumnos.Nombre,
+    carrera.Nombre AS Carrera
+FROM alumnos
+LEFT JOIN carrera
+ON alumnos.id_carrera = carrera.id_carrera;
+
+-- Ejemplo 5. Mostrar cuántos alumnos hay en cada carrera.
+SELECT
+    carrera.id_carrera,
+    carrera.Nombre AS Carrera,
+    COUNT(alumnos.id_alumno) AS Total_Alumnos
+FROM carrera
+LEFT JOIN alumnos
+ON carrera.id_carrera = alumnos.id_carrera
+GROUP BY carrera.id_carrera, carrera.Nombre;
